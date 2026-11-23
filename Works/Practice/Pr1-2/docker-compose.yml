@@ -3,7 +3,7 @@ services:
   app:
     build: .
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
       - SECRET_KEY=compose-secret
       - DB_PATH=/data/demo.sqlite3
