@@ -1,0 +1,48 @@
+name: SAST
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: Works/Practice/Pr1-2
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Semgrep
+        run: python -m pip install semgrep
+
+      - name: Scan code
+        run: |
+          mkdir -p reports/sast
+          semgrep scan \
+            --config p/python \
+            --metrics=off \
+            --error \
+            --json \
+            --output reports/sast/semgrep-ci.json \
+            src
+
+      - name: Save report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: Works/Practice/Pr1-2/reports/sast/semgrep-ci.json
+          if-no-files-found: error
