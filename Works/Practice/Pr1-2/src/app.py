@@ -1,6 +1,7 @@
 
 from flask import Flask, request, render_template, redirect, make_response, session
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.security import check_password_hash
 import os
 import sqlite3
 
@@ -74,7 +75,7 @@ def login():
         cur = conn.cursor()
         # Passwords stored in plaintext (intentionally bad)
         row = cur.execute("SELECT id, username, password FROM users WHERE username = ?", (username,)).fetchone()
-        if row and row["password"] == password:
+        if row and check_password_hash(row["password"], password):
             session["user_id"] = row["id"]
             resp = make_response(redirect("/profile"))
             # Missing security flags intentionally
