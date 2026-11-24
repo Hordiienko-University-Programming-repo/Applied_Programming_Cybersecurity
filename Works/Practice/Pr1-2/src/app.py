@@ -19,19 +19,25 @@ def index():
 
 @app.route("/echo")
 def echo():
-    # Vulnerable to reflected XSS (intentionally)
     msg = request.args.get("msg", "")
-    return f"<h1>Echo</h1><p>{msg}</p>"
+    return render_template("echo.html", msg=msg)
+
 
 @app.route("/search")
 def search():
     q = request.args.get("q", "")
     conn = get_db()
-    cur = conn.cursor()
-    # INTENTIONAL SQL INJECTION
-    sql = f"SELECT id, title, body FROM posts WHERE title LIKE '%{q}%' OR body LIKE '%{q}%'"
-    rows = cur.execute(sql).fetchall()
-    return render_template("search.html", q=q, rows=rows, sql=sql)
+
+    try:
+        rows = conn.execute(
+            "SELECT id, title, body FROM posts "
+            "WHERE title LIKE ? OR body LIKE ?",
+            (f"%{q}%", f"%{q}%"),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    return render_template("search.html", q=q, rows=rows)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -60,4 +66,4 @@ def profile():
     return render_template("profile.html", user=user)
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=False)
