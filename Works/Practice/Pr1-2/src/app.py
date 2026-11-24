@@ -4,6 +4,10 @@ from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import check_password_hash
 import os
 import sqlite3
+import logging
+import time
+from collections import deque
+from threading import Lock
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
@@ -13,6 +17,12 @@ app.config.update(
 )
 csrf = CSRFProtect(app)
 DB_PATH = os.environ.get("DB_PATH", "demo.sqlite3")
+app.logger.setLevel(logging.INFO)
+
+failed_logins = {}
+login_lock = Lock()
+LOGIN_LIMIT = 5
+LOGIN_WINDOW = 60
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
@@ -68,20 +78,59 @@ def search():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method == "POST":
-        username = request.form.get("username", "")
-        password = request.form.get("password", "")
+    if request.method == "GET":
+        return render_template("login.html")
+
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
+    ip = request.remote_addr or "unknown"
+
+    with login_lock:
+        now = time.monotonic()
+
+        # Прибираємо невдалі спроби, старші за одну хвилину.
+        for address in list(failed_logins):
+            attempts = failed_logins[address]
+            while attempts and now - attempts[0] >= LOGIN_WINDOW:
+                attempts.popleft()
+            if not attempts:
+                del failed_logins[address]
+
+        attempts = failed_logins.get(ip)
+
+        if attempts and len(attempts) >= LOGIN_LIMIT:
+            app.logger.warning("login_blocked ip=%s", ip)
+            return (
+                render_template(
+                    "login.html",
+                    error="Too many failed attempts. Try again in one minute.",
+                ),
+                429,
+            )
+
         conn = get_db()
-        cur = conn.cursor()
-        # Passwords stored in plaintext (intentionally bad)
-        row = cur.execute("SELECT id, username, password FROM users WHERE username = ?", (username,)).fetchone()
+        try:
+            row = conn.execute(
+                "SELECT id, password FROM users WHERE username = ?",
+                (username,),
+            ).fetchone()
+        finally:
+            conn.close()
+
         if row and check_password_hash(row["password"], password):
+            session.clear()
             session["user_id"] = row["id"]
-            resp = make_response(redirect("/profile"))
-            # Missing security flags intentionally
-            return resp
-        return render_template("login.html", error="Invalid credentials")
-    return render_template("login.html")
+            app.logger.info("login_success ip=%s user_id=%s", ip, row["id"])
+            return redirect("/profile")
+
+        failed_logins.setdefault(ip, deque()).append(time.monotonic())
+        app.logger.warning("login_failed ip=%s", ip)
+
+        return render_template(
+            "login.html",
+            error="Invalid credentials",
+        ), 401
+
 
 @app.route("/profile")
 def profile():
