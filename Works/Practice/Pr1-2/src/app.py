@@ -6,6 +6,10 @@ import sqlite3
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "hardcoded-dev-secret")  # intentionally weak
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
 csrf = CSRFProtect(app)
 DB_PATH = os.environ.get("DB_PATH", "demo.sqlite3")
 
