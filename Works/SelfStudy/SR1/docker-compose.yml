@@ -1,0 +1,9 @@
+services:
+  juiceshop:
+    image: bkimminich/juice-shop:latest
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    command: ["/bin/sh", "-c", "sleep infinity"]
