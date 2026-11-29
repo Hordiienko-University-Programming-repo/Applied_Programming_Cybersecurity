@@ -1,3 +1,5 @@
+import os
+
 from cryptography.hazmat.primitives.asymmetric import rsa, padding as asy_padding
 from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.exceptions import InvalidSignature
@@ -9,11 +11,25 @@ def gen_rsa(bits=3072):
     return priv, priv.public_key()
 
 def save_priv_pem(priv, path, password: str):
-    enc = serialization.BestAvailableEncryption(password.encode())
-    pem = priv.private_bytes(encoding=serialization.Encoding.PEM,
-                             format=serialization.PrivateFormat.PKCS8,
-                             encryption_algorithm=enc)
-    open(path,'wb').write(pem)
+    if not password:
+        raise ValueError("Пароль не може бути порожнім")
+
+    pem = priv.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.BestAvailableEncryption(
+            password.encode("utf-8")
+        ),
+    )
+
+    fd = os.open(
+        path,
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+        0o600,
+    )
+
+    with os.fdopen(fd, "wb") as file:
+        file.write(pem)
 
 def save_pub_pem(pub, path):
     pem = pub.public_bytes(encoding=serialization.Encoding.PEM,
