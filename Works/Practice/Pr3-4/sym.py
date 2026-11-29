@@ -1,4 +1,5 @@
 import os, json, struct, secrets
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from typing import Optional
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives import padding, hashes, hmac as hmac_lib
@@ -63,42 +64,106 @@ def decrypt_gcm(in_path: str, out_path: str, key: bytes, aad: Optional[bytes]=No
     pt = aesgcm.decrypt(nonce, data, _pack_header(hdr) if aad is None else aad)
     open(out_path,'wb').write(pt)
 
+def derive_cbc_keys(key: bytes, salt: bytes):
+    if len(key) not in (16, 24, 32):
+        raise ValueError("Неправильна довжина AES-ключа")
+
+    if len(salt) != 32:
+        raise ValueError("Сіль для HKDF повинна містити 32 байти")
+
+    derived = HKDF(
+        algorithm=hashes.SHA256(),
+        length=len(key) + 32,
+        salt=salt,
+        info=b"CSYM-CBC-HMAC-v2",
+    ).derive(key)
+
+    enc_key = derived[:len(key)]
+    mac_key = derived[len(key):]
+
+    return enc_key, mac_key
 
 def encrypt_cbc_hmac(in_path: str, out_path: str, key: bytes):
+    salt = secrets.token_bytes(32)
     iv = secrets.token_bytes(16)
-    enc_key = key
-    mac_key = secrets.token_bytes(32)
+    enc_key, mac_key = derive_cbc_keys(key, salt)
+
+    h = {
+        "v": 2,
+        "mode": "CBC-HMAC",
+        "salt": salt.hex(),
+        "iv": iv.hex(),
+        "alg": f"AES-{len(enc_key) * 8}-CBC",
+        "mac": "HMAC-SHA256",
+    }
+    header = _pack_header(h)
+
     cipher = Cipher(algorithms.AES(enc_key), modes.CBC(iv))
     enc = cipher.encryptor()
     padder = padding.PKCS7(128).padder()
-    h = {'v': VERSION, 'mode':'CBC-HMAC', 'iv': iv.hex(), 'alg':'AES-%d-CBC'% (len(enc_key)*8), 'mac':'HMAC-SHA256'}
-    header = _pack_header(h)
+
     mac = hmac_lib.HMAC(mac_key, hashes.SHA256())
-    mac.update(header); mac.update(iv)
-    with open(in_path,'rb') as fi, open(out_path,'wb') as fo:
-        fo.write(header); fo.write(iv)
+    mac.update(header)
+
+    with open(in_path, "rb") as fi, open(out_path, "wb") as fo:
+        fo.write(header)
+
         while True:
             chunk = fi.read(CHUNK)
-            if not chunk: break
-            c = enc.update(padder.update(chunk))
-            if c:
-                fo.write(c); mac.update(c)
-        c = enc.update(padder.finalize()) + enc.finalize()
-        if c:
-            fo.write(c); mac.update(c)
+            if not chunk:
+                break
+
+            encrypted = enc.update(padder.update(chunk))
+            fo.write(encrypted)
+            mac.update(encrypted)
+
+        encrypted = enc.update(padder.finalize()) + enc.finalize()
+        fo.write(encrypted)
+        mac.update(encrypted)
+
         fo.write(mac.finalize())
 
 
 def decrypt_cbc_hmac(in_path: str, out_path: str, key: bytes):
-    with open(in_path,'rb') as f:
+    with open(in_path, "rb") as f:
         hdr = _unpack_header(f)
-        iv = bytes.fromhex(hdr['iv'])
+        header_size = f.tell()
+
+        f.seek(0)
+        header = f.read(header_size)
         body = f.read()
-    tag = body[-32:]; data = body[:-32]
-    mac_key = b'\x00'*32  # демо: у реальному рішенні mac_key зберігати/обмінювати безпечно
-    mac = hmac_lib.HMAC(mac_key, hashes.SHA256()); mac.update(_pack_header(hdr)); mac.update(iv); mac.update(data)
+
+    if hdr.get("v") != 2 or hdr.get("mode") != "CBC-HMAC":
+        raise ValueError("Непідтримуваний формат CBC-HMAC")
+
+    salt = bytes.fromhex(hdr["salt"])
+    iv = bytes.fromhex(hdr["iv"])
+
+    if len(iv) != 16:
+        raise ValueError("Неправильна довжина IV")
+
+    if len(body) < 48:
+        raise ValueError("Файл CBC-HMAC закороткий")
+
+    encrypted = body[:-32]
+    tag = body[-32:]
+
+    if len(encrypted) % 16 != 0:
+        raise ValueError("Неправильна довжина шифротексту")
+
+    enc_key, mac_key = derive_cbc_keys(key, salt)
+
+    mac = hmac_lib.HMAC(mac_key, hashes.SHA256())
+    mac.update(header)
+    mac.update(encrypted)
     mac.verify(tag)
-    cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
-    dec = cipher.decryptor(); unpad = padding.PKCS7(128).unpadder()
-    pt = unpad.update(dec.update(data) + dec.finalize()) + unpad.finalize()
-    open(out_path,'wb').write(pt)
+
+    cipher = Cipher(algorithms.AES(enc_key), modes.CBC(iv))
+    dec = cipher.decryptor()
+    padded = dec.update(encrypted) + dec.finalize()
+
+    unpadder = padding.PKCS7(128).unpadder()
+    plaintext = unpadder.update(padded) + unpadder.finalize()
+
+    with open(out_path, "wb") as f:
+        f.write(plaintext)
