@@ -7,6 +7,7 @@ from asym import gen_rsa, save_priv_pem, save_pub_pem, load_priv, load_pub, rsa_
 from hybrid import encrypt_hybrid, decrypt_hybrid
 from getpass import getpass
 from key_store import generate_aes_key, save_aes_key, load_aes_key
+from cryptography.exceptions import InvalidTag, InvalidSignature
 
 logger = get_logger()
 
@@ -299,10 +300,68 @@ def main():
     pb = sp.add_parser('bench'); pb.add_argument('--sizes', nargs='+', required=True); pb.add_argument('--modes', nargs='+', choices=['gcm','cbc'], default=['gcm','cbc']); pb.add_argument('--rsa-bits', nargs='+', type=int, default=[2048,3072,4096])
 
     args = p.parse_args()
-    if args.cmd=='sym': sym_cmd(args)
-    elif args.cmd=='rsa': rsa_cmd(args)
-    elif args.cmd=='hybrid': hybrid_cmd(args)
-    elif args.cmd=='bench': bench_cmd(args)
+
+    try:
+        if args.cmd == 'sym':
+            sym_cmd(args)
+        elif args.cmd == 'rsa':
+            rsa_cmd(args)
+        elif args.cmd == 'hybrid':
+            hybrid_cmd(args)
+        elif args.cmd == 'bench':
+            bench_cmd(args)
+
+    except (InvalidTag, InvalidSignature) as error:
+        logger.warning(
+            'command.failed',
+            extra={'extra': {
+                'command': args.cmd,
+                'action': getattr(args, 'action', None),
+                'error': type(error).__name__
+            }}
+        )
+        raise SystemExit(
+            "Перевірка цілісності не пройдена: "
+            "неправильний ключ або пошкоджені дані."
+        ) from None
+
+    except (ValueError, OSError) as error:
+        logger.warning(
+            'command.failed',
+            extra={'extra': {
+                'command': args.cmd,
+                'action': getattr(args, 'action', None),
+                'error': type(error).__name__
+            }}
+        )
+
+        if isinstance(error, FileNotFoundError):
+            message = "Файл або папку не знайдено. Перевір шляхи."
+        elif isinstance(error, FileExistsError):
+            message = "Вихідний файл уже існує. Вкажи інше ім'я."
+        elif isinstance(error, PermissionError):
+            message = "Недостатньо прав для доступу до файла."
+        elif isinstance(error, OSError):
+            message = "Помилка читання або запису файла."
+        else:
+            message = (
+                "Некоректні дані, формат файла або пароль. "
+                "Перевір вхідний файл і ключ."
+            )
+
+        raise SystemExit(message) from None
+
+    except SystemExit as error:
+        if error.code not in (None, 0):
+            logger.warning(
+                'command.rejected',
+                extra={'extra': {
+                    'command': args.cmd,
+                    'action': getattr(args, 'action', None),
+                    'error': 'SystemExit'
+                }}
+            )
+        raise
 
 if __name__ == '__main__':
     main()
