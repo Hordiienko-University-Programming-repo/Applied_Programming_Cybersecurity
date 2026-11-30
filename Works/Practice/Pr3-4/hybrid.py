@@ -9,18 +9,6 @@ VERSION = 1
 # Формат: CHYB | довжина JSON (2 байти) | JSON |
 # довжина RSA-шифротексту (2 байти) | RSA-шифротекст | дані AES-GCM
 
-def _pack(h: dict, rsa_key_ct: bytes, payload: bytes) -> bytes:
-    header = _pack_header(h)
-    return header + len(rsa_key_ct).to_bytes(2,'big') + rsa_key_ct + payload
-
-def _unpack(fp):
-    hdr = _unpack_header(fp)
-    ln = int.from_bytes(fp.read(2),'big')
-    kct = fp.read(ln)
-    body = fp.read()
-    return hdr, kct, body
-
-
 def encrypt_hybrid(pub_pem_path: str, in_path: str, out_path: str):
     pub = load_pub(pub_pem_path)
     # 1) random AES-256 key
@@ -39,7 +27,7 @@ def encrypt_hybrid(pub_pem_path: str, in_path: str, out_path: str):
         f.write(b'CHYB' + len(aad).to_bytes(2,'big') + aad)
         f.write(len(kct).to_bytes(2,'big') + kct)
         f.write(ct)
-
+    return pub.key_size
 
 def decrypt_hybrid(priv_pem_path: str, password: str,
                    in_path: str, out_path: str):
@@ -107,3 +95,9 @@ def decrypt_hybrid(priv_pem_path: str, password: str,
 
     with open(out_path, "wb") as f:
         f.write(plaintext)
+    plaintext = AESGCM(aes_key).decrypt(nonce, body, aad)
+
+    with open(out_path, "wb") as f:
+        f.write(plaintext)
+
+    return priv.key_size

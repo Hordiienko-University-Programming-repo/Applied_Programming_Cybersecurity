@@ -34,12 +34,70 @@ def _pack_header(h: dict) -> bytes:
     return MAGIC + struct.pack('>H', len(blob)) + blob
 
 def _unpack_header(fp) -> dict:
-    magic = fp.read(4)
-    if magic != MAGIC:
-        raise ValueError('bad magic')
-    (hl,) = struct.unpack('>H', fp.read(2))
-    return json.loads(fp.read(hl).decode('utf-8'))
+    def read_exact(size):
+        data = fp.read(size)
+        if len(data) != size:
+            raise ValueError("Симетричний файл обрізано")
+        return data
 
+    if read_exact(4) != MAGIC:
+        raise ValueError("Невідомий формат симетричного файла")
+
+    header_size = int.from_bytes(read_exact(2), "big")
+    if not 1 <= header_size <= 4096:
+        raise ValueError("Неправильний розмір заголовка")
+
+    raw_header = read_exact(header_size)
+
+    try:
+        header = json.loads(raw_header.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        raise ValueError("Пошкоджений JSON-заголовок") from None
+
+    if not isinstance(header, dict):
+        raise ValueError("Заголовок повинен бути JSON-об'єктом")
+
+    mode = header.get("mode")
+    version = header.get("v")
+
+    if type(version) is not int:
+        raise ValueError("Некоректна версія формату")
+
+    if mode == "GCM" and version == 1:
+        allowed_algorithms = {
+            "AES-128-GCM", "AES-192-GCM", "AES-256-GCM"
+        }
+        hex_fields = {"nonce": 12}
+    elif mode == "CBC-HMAC" and version == 2:
+        allowed_algorithms = {
+            "AES-128-CBC", "AES-192-CBC", "AES-256-CBC"
+        }
+        hex_fields = {"salt": 32, "iv": 16}
+
+        if header.get("mac") != "HMAC-SHA256":
+            raise ValueError("Непідтримуваний алгоритм HMAC")
+    else:
+        raise ValueError("Непідтримувана версія або режим")
+
+    algorithm = header.get("alg")
+    if not isinstance(algorithm, str) or algorithm not in allowed_algorithms:
+        raise ValueError("Непідтримуваний алгоритм AES")
+
+    for name, expected_size in hex_fields.items():
+        value = header.get(name)
+
+        if not isinstance(value, str):
+            raise ValueError(f"Відсутнє або некоректне поле {name}")
+
+        try:
+            decoded = bytes.fromhex(value)
+        except ValueError:
+            raise ValueError(f"Некоректне поле {name}") from None
+
+        if len(decoded) != expected_size:
+            raise ValueError(f"Неправильна довжина поля {name}")
+
+    return header
 
 def encrypt_gcm(in_path: str, out_path: str, key: bytes, aad: Optional[bytes]=None):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM

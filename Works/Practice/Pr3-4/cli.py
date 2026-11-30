@@ -5,8 +5,6 @@ from logger import get_logger
 from sym import encrypt_gcm, decrypt_gcm, encrypt_cbc_hmac, decrypt_cbc_hmac
 from asym import gen_rsa, save_priv_pem, save_pub_pem, load_priv, load_pub, rsa_encrypt, rsa_decrypt, sign, verify
 from hybrid import encrypt_hybrid, decrypt_hybrid
-from getpass import getpass
-from key_store import generate_aes_key, save_aes_key, load_aes_key
 from cryptography.exceptions import InvalidTag, InvalidSignature
 
 logger = get_logger()
@@ -100,6 +98,8 @@ def rsa_cmd(args):
             raise SystemExit("Файл ключа вже існує. Вкажи інші імена.")
 
         password = ask_password(confirm=True)
+        start = time.perf_counter()
+
         priv, pub = gen_rsa(args.bits)
 
         for path in (args.priv, args.pub):
@@ -109,87 +109,127 @@ def rsa_cmd(args):
         save_priv_pem(priv, args.priv, password)
         save_pub_pem(pub, args.pub)
 
+        elapsed = time.perf_counter() - start
+
         logger.info(
             'rsa.gen',
             extra={'extra': {
                 'bits': args.bits,
                 'priv': args.priv,
-                'pub': args.pub
-            }}
+                'pub': args.pub,
+                'sec': round(elapsed, 6),
+            }},
         )
-        print(f"RSA-{args.bits}: ключі збережено.")
 
-    elif args.action == 'enc':
-        pub = load_pub(args.pub)
+        print(f"Алгоритм: RSA-{args.bits}")
+        print(f"Приватний ключ: {args.priv}")
+        print(f"Відкритий ключ: {args.pub}")
+        print(f"Час створення та збереження ключів: {elapsed:.6f} с")
+        return
 
-        with open(args.infile, 'rb') as file:
-            data = file.read()
+    if args.action in ('enc', 'verify'):
+        key = load_pub(args.pub)
+    else:
+        password = ask_password()
+        key = load_priv(args.priv, password)
 
-        ciphertext = rsa_encrypt(pub, data)
+    # Введення пароля та завантаження ключа не входять у цей час.
+    start = time.perf_counter()
 
-        with open(args.outfile, 'xb') as file:
-            file.write(ciphertext)
+    with open(args.infile, 'rb') as file:
+        data = file.read()
 
-        print('RSA encrypt OK')
+    ok = True
+
+    if args.action == 'enc':
+        result = rsa_encrypt(key, data)
+        output = args.outfile
+        algorithm = "RSA-OAEP / SHA-256"
 
     elif args.action == 'dec':
-        password = ask_password()
-        priv = load_priv(args.priv, password)
-
-        with open(args.infile, 'rb') as file:
-            ciphertext = file.read()
-
-        plaintext = rsa_decrypt(priv, ciphertext)
-
-        with open(args.outfile, 'xb') as file:
-            file.write(plaintext)
-
-        print('RSA decrypt OK')
+        result = rsa_decrypt(key, data)
+        output = args.outfile
+        algorithm = "RSA-OAEP / SHA-256"
 
     elif args.action == 'sign':
-        password = ask_password()
-        priv = load_priv(args.priv, password)
-
-        with open(args.infile, 'rb') as file:
-            data = file.read()
-
-        signature = sign(priv, data)
-
-        with open(args.sig, 'xb') as file:
-            file.write(signature)
-
-        print('Signed')
+        result = sign(key, data)
+        output = args.sig
+        algorithm = "RSA-PSS / SHA-256"
 
     elif args.action == 'verify':
-        pub = load_pub(args.pub)
-
-        with open(args.infile, 'rb') as file:
-            data = file.read()
-
         with open(args.sig, 'rb') as file:
             signature = file.read()
 
-        ok = verify(pub, signature, data)
-        print("VERIFY:", "OK" if ok else "FAIL")
+        ok = verify(key, signature, data)
+        output = None
+        algorithm = "RSA-PSS / SHA-256"
 
-        if not ok:
-            raise SystemExit(1)
+    else:
+        raise ValueError("Невідома операція RSA")
+
+    if output is not None:
+        with open(output, 'xb') as file:
+            file.write(result)
+
+    elapsed = time.perf_counter() - start
+
+    print(f"Алгоритм: {algorithm}")
+    print(f"Розмір RSA-ключа: {key.key_size} біт")
+
+    if args.action == 'verify':
+        print("VERIFY:", "OK" if ok else "FAIL")
+    else:
+        print(f"Результат: {output}")
+
+    print(f"Час обробки файла: {elapsed:.6f} с")
+
+    logger.info(
+        f"rsa.{args.action}",
+        extra={'extra': {
+            'bits': key.key_size,
+            'in': args.infile,
+            'sec': round(elapsed, 6),
+            'ok': ok,
+        }},
+    )
+
+    if not ok:
+        raise SystemExit(1)
 
 
 def hybrid_cmd(args):
     if os.path.lexists(args.outfile):
         raise SystemExit("Вихідний файл уже існує. Вкажи інше ім'я.")
 
+    password = ask_password() if args.action == 'dec' else None
+    start = time.perf_counter()
+
     if args.action == 'enc':
-        encrypt_hybrid(args.pub, args.infile, args.outfile)
-        print('Hybrid encrypt OK')
+        rsa_bits = encrypt_hybrid(
+            args.pub, args.infile, args.outfile
+        )
     else:
-        password = ask_password()
-        decrypt_hybrid(
+        rsa_bits = decrypt_hybrid(
             args.priv, password, args.infile, args.outfile
         )
-        print('Hybrid decrypt OK')
 
+    elapsed = time.perf_counter() - start
+
+    print("Алгоритм: AES-256-GCM + RSA-OAEP / SHA-256")
+    print(f"Розмір RSA-ключа: {rsa_bits} біт")
+    print(f"Результат: {args.outfile}")
+    print(f"Час операції із завантаженням ключа: {elapsed:.6f} с")
+
+    logger.info(
+        f"hybrid.{args.action}",
+        extra={'extra': {
+            'aes_bits': 256,
+            'rsa_bits': rsa_bits,
+            'in': args.infile,
+            'out': args.outfile,
+            'sec': round(elapsed, 6),
+        }},
+    )
 
 def bench_cmd(args):
     import secrets
