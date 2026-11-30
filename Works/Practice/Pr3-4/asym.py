@@ -37,10 +37,33 @@ def save_pub_pem(pub, path):
     open(path,'wb').write(pem)
 
 def load_priv(path, password: str):
-    return serialization.load_pem_private_key(open(path,'rb').read(), password=password.encode())
+    with open(path, "rb") as file:
+        pem = file.read()
+
+    try:
+        key = serialization.load_pem_private_key(
+            pem,
+            password=password.encode("utf-8"),
+        )
+    except TypeError:
+        raise ValueError(
+            "Очікується приватний ключ, захищений паролем"
+        ) from None
+
+    if not isinstance(key, rsa.RSAPrivateKey):
+        raise ValueError("Потрібен приватний RSA-ключ")
+
+    return key
+
 
 def load_pub(path):
-    return serialization.load_pem_public_key(open(path,'rb').read())
+    with open(path, "rb") as file:
+        key = serialization.load_pem_public_key(file.read())
+
+    if not isinstance(key, rsa.RSAPublicKey):
+        raise ValueError("Потрібен відкритий RSA-ключ")
+
+    return key
 
 def rsa_encrypt(pub, data: bytes) -> bytes:
     return pub.encrypt(data, asy_padding.OAEP(mgf=asy_padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
