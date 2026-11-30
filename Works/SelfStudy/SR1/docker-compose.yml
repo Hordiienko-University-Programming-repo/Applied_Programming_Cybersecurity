@@ -1,9 +1,33 @@
 services:
   juiceshop:
     image: bkimminich/juice-shop:latest
-    ports:
-      - "127.0.0.1:3000:3000"
+    networks:
+      - backend
 
   zap:
     image: ghcr.io/zaproxy/zaproxy:stable
     command: ["/bin/sh", "-c", "sleep infinity"]
+    networks:
+      - scan
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:3000:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - juiceshop
+    networks:
+      - scan
+      - backend
+      - access
+
+networks:
+  scan:
+    internal: true
+
+  backend:
+    internal: true
+
+  access:
