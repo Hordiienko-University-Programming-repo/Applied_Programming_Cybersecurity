@@ -1,6 +1,8 @@
 services:
   juiceshop:
     image: bkimminich/juice-shop:latest
+    volumes:
+      - ./patches/search.js:/juice-shop/build/routes/search.js:ro
     networks:
       - backend
 
