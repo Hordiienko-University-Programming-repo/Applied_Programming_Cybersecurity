@@ -1,27 +1,161 @@
-# ПР №3-4. Реалізація симетричного/асиметричного шифрування
+# Практична робота №3–4. Шифрування файлів
 
-> Це **поради**, а не інструкція. Можливі неточності; перевіряйте офіційну документацію та політики.
+Навчальний застосунок для симетричного, асиметричного та гібридного шифрування. Керування виконується через cli.py.
 
-## Вимоги
-- Python 3.10+
-- `pip install -r requirements.txt`
+Реалізовано AES-GCM, AES-CBC з HMAC-SHA256, RSA-OAEP та підпис RSA-PSS. У гібридній схемі дані шифруються випадковим AES-256-ключем, а сам ключ захищається RSA-OAEP.
 
-## Швидкий старт
+## Підготовка
+
+Роботу перевірено на Ubuntu з Python 3.14.4 і cryptography 50.0.2.
+
+Команди потрібно виконувати з папки Works/Practice/Pr3-4:
+
 ```bash
-# 1) Симетрія: створити ключ і зашифрувати/розшифрувати файл (GCM)
-python cli.py sym new --label default
-python cli.py sym enc --label default --in data/sample.txt --out outputs/sample.gcm --mode gcm
-python cli.py sym dec --label default --in outputs/sample.gcm --out outputs/sample.dec
-
-# 2) RSA: згенерувати ключі, підписати та перевірити
-python cli.py rsa gen --priv keys/priv.pem --pub keys/pub.pem --password changeit --bits 3072
-python cli.py rsa sign --priv keys/priv.pem --password changeit --in data/sample.txt --sig outputs/sample.sig
-python cli.py rsa verify --pub keys/pub.pem --in data/sample.txt --sig outputs/sample.sig
-
-# 3) Гібрид: шифрувати AES‑ключ RSA‑OAEP + дані AES‑GCM
-python cli.py hybrid enc --pub keys/pub.pem --in data/sample.txt --out outputs/sample.hybr
-python cli.py hybrid dec --priv keys/priv.pem --password changeit --in outputs/sample.hybr --out outputs/sample.hybr.dec
-
-# 4) Бенчмарки
-python cli.py bench --sizes 1MB 10MB --modes gcm cbc --rsa-bits 2048 3072 4096
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+mkdir -p keys outputs
+python cli.py --help
 ```
+
+При відкритті нового термінала потрібно повторно активувати середовище:
+
+```bash
+source .venv/bin/activate
+```
+
+Папка logs створюється автоматично під час запуску програми.
+
+## AES
+
+Створення AES-256-ключа:
+
+```bash
+python cli.py sym new --bits 256 --keyfile keys/demo-aes.key
+```
+
+Програма попросить пароль і його підтвердження. Ключ зберігається у зашифрованому файлі. Підтримуються ключі на 128, 192 і 256 біт.
+
+Шифрування та розшифрування в режимі GCM:
+
+```bash
+python cli.py sym enc --keyfile keys/demo-aes.key --in data/sample.txt --out outputs/demo.gcm --mode gcm
+python cli.py sym dec --keyfile keys/demo-aes.key --in outputs/demo.gcm --out outputs/demo-gcm-restored.txt --mode gcm
+cmp data/sample.txt outputs/demo-gcm-restored.txt
+echo "Код порівняння: $?"
+```
+
+Для CBC з HMAC:
+
+```bash
+python cli.py sym enc --keyfile keys/demo-aes.key --in data/sample.txt --out outputs/demo.cbc --mode cbc
+python cli.py sym dec --keyfile keys/demo-aes.key --in outputs/demo.cbc --out outputs/demo-cbc-restored.txt --mode cbc
+cmp data/sample.txt outputs/demo-cbc-restored.txt
+echo "Код порівняння: $?"
+```
+
+Код порівняння 0 означає повний збіг файлів. У CBC ключі шифрування та HMAC отримуються окремо через HKDF. HMAC перевіряється перед розшифруванням.
+
+## RSA
+
+Створення пари ключів:
+
+```bash
+python cli.py rsa gen --bits 3072 --priv keys/demo-private.pem --pub keys/demo-public.pem
+```
+
+Приватний ключ зберігається у зашифрованому PEM-файлі. Пароль вводиться приховано. Для генерації через CLI доступні розміри 2048, 3072 і 4096 біт.
+
+Шифрування короткого файла через RSA-OAEP із SHA-256:
+
+```bash
+python cli.py rsa enc --pub keys/demo-public.pem --in data/sample.txt --out outputs/demo.rsa
+python cli.py rsa dec --priv keys/demo-private.pem --in outputs/demo.rsa --out outputs/demo-rsa-restored.txt
+cmp data/sample.txt outputs/demo-rsa-restored.txt
+echo "Код порівняння: $?"
+```
+
+RSA не призначений для прямого шифрування великих файлів. Для них використовується гібридна схема.
+
+Створення та перевірка підпису RSA-PSS із SHA-256:
+
+```bash
+python cli.py rsa sign --priv keys/demo-private.pem --in data/sample.txt --sig outputs/demo.sig
+python cli.py rsa verify --pub keys/demo-public.pem --in data/sample.txt --sig outputs/demo.sig
+```
+
+VERIFY: OK означає успішну перевірку підпису. Якщо вміст файла змінено, перевірка повертає VERIFY: FAIL і код завершення 1.
+
+## Гібридне шифрування
+
+```bash
+python cli.py hybrid enc --pub keys/demo-public.pem --in data/sample.txt --out outputs/demo.hybrid
+python cli.py hybrid dec --priv keys/demo-private.pem --in outputs/demo.hybrid --out outputs/demo-hybrid-restored.txt
+cmp data/sample.txt outputs/demo-hybrid-restored.txt
+echo "Код порівняння: $?"
+```
+
+Для кожного шифрування генерується новий випадковий AES-256-ключ. RSA захищає цей ключ, а AES-GCM — вміст файла. Для розшифрування потрібні приватний RSA-ключ і пароль до нього.
+
+## Зберігання та ротація ключів
+
+AES-ключі генеруються через secrets. Для захисту файла ключа використано AES-GCM. Ключ захисту отримується з пароля через PBKDF2-HMAC-SHA256 із випадковою сіллю та 1200000 ітерацій.
+
+Файли AES-ключів і приватних RSA-ключів створюються з правами 0600 на Ubuntu. Паролі та значення ключів не передаються аргументами команд.
+
+Ротація AES-ключа виконується вручну: створюється новий файл ключа, шлях до якого передається через --keyfile для наступних шифрувань. Старий ключ зберігається для читання попередніх файлів.
+
+Перевірено створення cli-aes256-v2.key, шифрування й розшифрування новим ключем. Старий ключ не відкрив новий шифротекст, але успішно розшифрував старий файл.
+
+Автоматичної ротації немає. Для перенесення старих даних на новий ключ потрібні розшифрування старим ключем і повторне шифрування новим. Старий ключ можна вилучати лише після перевірки перенесення всіх потрібних даних.
+
+## Виконані перевірки
+
+| Перевірка | Результат |
+|---|---|
+| AES-GCM та CBC з HMAC через CLI | Відновлені файли збігаються з оригіналом |
+| RSA-OAEP через функції модуля | Коротке повідомлення відновлено без змін |
+| RSA-PSS через CLI | Початковий файл прийнято, змінений відхилено з кодом 1 |
+| Гібридне шифрування через CLI | Відновлений файл збігається з оригіналом |
+| Зміна останнього байта GCM-файла через CLI | InvalidTag, код 1, вихідний файл не створено |
+| Неправильний ключ і змінений шифротекст CBC через функції модуля | Перевірка HMAC відхилила дані |
+| Невідома мітка та обрізаний заголовок гібридного файла | Отримано повідомлення про неправильний формат |
+| Відсутній вхідний файл через CLI | Коротке повідомлення, код 1, запис FileNotFoundError у журналі |
+| Створення журналу без наявної папки | Папку і файл журналу створено автоматично |
+| Ручна ротація AES-ключа | Новий і старий ключі відкривають відповідні файли |
+
+Ці перевірки охоплюють наведені сценарії та не є повним аудитом програми. Окрему негативну перевірку неправильного пароля приватного RSA-ключа через CLI ще не підтверджено.
+
+## Журнал подій
+
+Події записуються у logs/crypto.jsonl. Кожен рядок містить окремий JSON-об'єкт. Час запису наведено в UTC.
+
+Записуються створення AES- і RSA-ключів, операції AES, завершення вимірювань та оброблені помилки команд. Значення ключів, паролі та вміст файлів у ці записи не включаються. Журналювання успішних операцій RSA і гібридного шифрування поки неповне.
+
+Перегляд останніх записів:
+
+```bash
+tail -n 5 logs/crypto.jsonl
+```
+
+## Вимірювання швидкодії
+
+```bash
+python cli.py bench --sizes 1KB 1MB 10MB --modes gcm cbc --rsa-bits 2048 3072 4096
+```
+
+Виконуються три повтори для кожного варіанта. Після кожного розшифрування перевіряється збіг даних.
+
+AES перевіряється з ключем на 256 біт. Час включає читання та запис файлів. Для RSA окремо вимірюються створення ключів, шифрування та розшифрування повідомлення на 32 байти в пам'яті.
+
+Результати записуються в outputs/bench.md. Повторний запуск перезаписує цей звіт. Збережені результати та висновки наведено в [docs/benchmark.md](docs/benchmark.md).
+
+## Обмеження
+
+Це навчальна реалізація. Частина операцій читає файл повністю в пам'ять, тому програму не перевірено для дуже великих файлів.
+
+Обробка неправильних форматів потребує подальших перевірок. Наявні повідомлення про помилки не охоплюють усі можливі пошкодження вхідних даних.
+
+Для повторення прикладів потрібно задавати нові імена вихідних файлів: команди CLI відмовляються перезаписувати наявні результати.
+
+Папки keys, logs, outputs і віртуальне середовище виключені з Git. Після клонування потрібно створити власні ключі. Без відповідного ключа та пароля відновити зашифровані дані засобами цієї програми не вийде.
