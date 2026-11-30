@@ -193,43 +193,171 @@ def hybrid_cmd(args):
 
 def bench_cmd(args):
     import secrets
-    sizes=[]
-    for s in args.sizes:
-        if s.lower().endswith('mb'): sizes.append(int(float(s[:-2])*1024*1024))
-        elif s.lower().endswith('kb'): sizes.append(int(float(s[:-2])*1024))
-        else: sizes.append(int(s))
-    os.makedirs('outputs', exist_ok=True)
-    key = secrets.token_bytes(32)
-    results=[]
-    for size in sizes:
-        path=f'outputs/bench_{size}.bin'
-        if not os.path.exists(path):
-            with open(path,'wb') as f: f.write(secrets.token_bytes(size))
-        for mode in args.modes:
-            t0=time.perf_counter();
-            if mode=='gcm': encrypt_gcm(path, path+'.enc', key)
-            else: encrypt_cbc_hmac(path, path+'.enc', key)
-            e=time.perf_counter()-t0
-            t1=time.perf_counter();
-            if mode=='gcm': decrypt_gcm(path+'.enc', path+'.dec', key)
-            else: decrypt_cbc_hmac(path+'.enc', path+'.dec', key)
-            d=time.perf_counter()-t1
-            results.append((size, mode, e, d))
-    # RSA keygens timing
-    for bits in args.rsa_bits:
-        t0=time.perf_counter();
-        from asym import gen_rsa
-        gen_rsa(bits)
-        e=time.perf_counter()-t0
-        results.append((0, f'RSA-{bits}-keygen', e, 0))
-    # write markdown
-    lines=["| Size | Mode | Enc (s) | Dec (s) | Enc MB/s | Dec MB/s |","|---:|---|---:|---:|---:|---:|"]
-    for size, mode, e, d in results:
-        mb=size/1024/1024 if size else 0
-        lines.append(f"| {mb:.1f} | {mode} | {e:.3f} | {d:.3f} | {mb/e if e>0 else 0:.1f} | {mb/d if d>0 else 0:.1f} |")
-    open('outputs/bench.md','w',encoding='utf-8').write("\n".join(lines))
-    print('Bench -> outputs/bench.md')
+    from pathlib import Path
+    from statistics import mean
+    from tempfile import TemporaryDirectory
 
+    repeats = 3
+    sizes = []
+
+    for value in args.sizes:
+        text = value.lower()
+
+        if text.endswith('mb'):
+            size = int(float(text[:-2]) * 1024 * 1024)
+        elif text.endswith('kb'):
+            size = int(float(text[:-2]) * 1024)
+        else:
+            size = int(text)
+
+        if not 1 <= size <= 100 * 1024 * 1024:
+            raise ValueError("Розмір файла має бути від 1 байта до 100 MiB.")
+
+        sizes.append(size)
+
+    for bits in args.rsa_bits:
+        if bits not in (2048, 3072, 4096):
+            raise ValueError("Підтримуються RSA-2048, RSA-3072 і RSA-4096.")
+
+    output_dir = Path("outputs")
+    output_dir.mkdir(exist_ok=True)
+
+    aes_results = []
+    rsa_results = []
+
+    # Тимчасові файли видаляються після завершення перевірки.
+    with TemporaryDirectory(dir=output_dir) as folder:
+        folder = Path(folder)
+        source = folder / "source.bin"
+        encrypted = folder / "encrypted.bin"
+        restored = folder / "restored.bin"
+
+        key = generate_aes_key(256)
+
+        for size in sizes:
+            original = secrets.token_bytes(size)
+            source.write_bytes(original)
+
+            for mode in args.modes:
+                if mode == 'gcm':
+                    encrypt = encrypt_gcm
+                    decrypt = decrypt_gcm
+                    name = "AES-256-GCM"
+                else:
+                    encrypt = encrypt_cbc_hmac
+                    decrypt = decrypt_cbc_hmac
+                    name = "AES-256-CBC + HMAC-SHA256"
+
+                enc_times = []
+                dec_times = []
+
+                for _ in range(repeats):
+                    start = time.perf_counter()
+                    encrypt(str(source), str(encrypted), key)
+                    enc_times.append(time.perf_counter() - start)
+
+                    start = time.perf_counter()
+                    decrypt(str(encrypted), str(restored), key)
+                    dec_times.append(time.perf_counter() - start)
+
+                    if restored.read_bytes() != original:
+                        raise ValueError("Вміст після AES-розшифрування відрізняється.")
+
+                aes_results.append(
+                    (size, name, mean(enc_times), mean(dec_times))
+                )
+                print(f"{name}, {size} байтів: збіг у всіх повторах")
+
+    # Однакове коротке повідомлення для всіх розмірів RSA-ключа.
+    message = secrets.token_bytes(32)
+
+    for bits in args.rsa_bits:
+        gen_times = []
+        enc_times = []
+        dec_times = []
+
+        for _ in range(repeats):
+            start = time.perf_counter()
+            priv, pub = gen_rsa(bits)
+            gen_times.append(time.perf_counter() - start)
+
+            start = time.perf_counter()
+            ciphertext = rsa_encrypt(pub, message)
+            enc_times.append(time.perf_counter() - start)
+
+            start = time.perf_counter()
+            plaintext = rsa_decrypt(priv, ciphertext)
+            dec_times.append(time.perf_counter() - start)
+
+            if plaintext != message:
+                raise ValueError("Вміст після RSA-розшифрування відрізняється.")
+
+        rsa_results.append(
+            (bits, mean(gen_times), mean(enc_times), mean(dec_times))
+        )
+        print(f"RSA-{bits}, 32 байти: збіг у всіх повторах")
+
+    lines = [
+        "# Вимірювання швидкодії",
+        "",
+        f"Кількість повторів: {repeats}. Наведено середній час.",
+        "Усі перевірки збігу даних пройдено.",
+        "",
+        "## AES",
+        "",
+        "Ключ: 256 біт. Час включає читання і запис файлів.",
+        "Створення тестових даних, ключа та порівняння вмісту "
+        "не входять у вимірювання.",
+        "Для CBC враховано HKDF, доповнення та HMAC.",
+        "Результати залежать від кешування файлів операційною системою.",
+        "1 MiB = 1048576 байтів; параметри KB/MB трактуються як KiB/MiB.",
+        "",
+        "| Байтів | Алгоритм | Шифрування, с | Розшифрування, с | Шифрування, MiB/с | Розшифрування, MiB/с |",
+        "|---:|---|---:|---:|---:|---:|"
+    ]
+
+    for size, name, enc_time, dec_time in aes_results:
+        mib = size / (1024 * 1024)
+        enc_speed = mib / enc_time if enc_time > 0 else 0
+        dec_speed = mib / dec_time if dec_time > 0 else 0
+
+        lines.append(
+            f"| {size} | {name} | {enc_time:.6f} | {dec_time:.6f} "
+            f"| {enc_speed:.2f} | {dec_speed:.2f} |"
+        )
+
+    lines.extend([
+        "",
+        "## RSA-OAEP / SHA-256",
+        "",
+        "Повідомлення: 32 байти. Шифрування і розшифрування "
+        "виконуються в пам'яті, без читання та запису файлів.",
+        "У кожному повторі створюється нова пара ключів.",
+        "Час створення ключів вимірюється окремо.",
+        "",
+        "| Розмір ключа, біт | Створення ключів, с | Шифрування, с | Розшифрування, с |",
+        "|---:|---:|---:|---:|"
+    ])
+
+    for bits, gen_time, enc_time, dec_time in rsa_results:
+        lines.append(
+            f"| {bits} | {gen_time:.6f} | {enc_time:.6f} | {dec_time:.6f} |"
+        )
+
+    report = output_dir / "bench.md"
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    logger.info(
+        'bench.done',
+        extra={'extra': {
+            'repeats': repeats,
+            'sizes': sizes,
+            'modes': args.modes,
+            'rsa_bits': args.rsa_bits,
+            'report': str(report)
+        }}
+    )
+    print(f"Результати збережено: {report}")
 
 def main():
     p = argparse.ArgumentParser()
