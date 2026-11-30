@@ -439,6 +439,14 @@ def main():
         elif args.cmd == 'bench':
             bench_cmd(args)
 
+        logger.info(
+            'command.done',
+            extra={'extra': {
+                'command': args.cmd,
+                'action': getattr(args, 'action', None)
+            }}
+        )
+
     except (InvalidTag, InvalidSignature) as error:
         logger.warning(
             'command.failed',
