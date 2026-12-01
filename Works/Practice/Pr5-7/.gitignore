@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+server/certs/
+server/logs/
+server/users.json
+server/data/
+*.db
+*.sqlite3
