@@ -32,7 +32,7 @@ def authenticate(username, password):
     return user if user and valid else None
 
 
-def create_token(username):
+def create_token(username, mfa=False):
     now = int(time.time())
 
     payload = {
@@ -40,11 +40,11 @@ def create_token(username):
         "iat": now,
         "exp": now + JWT_TTL,
         "iss": JWT_ISSUER,
-        "aud": JWT_AUDIENCE
+        "aud": JWT_AUDIENCE,
+        "mfa": mfa
     }
 
     return jwt.encode(payload, JWT_KEY, algorithm=JWT_ALG)
-
 
 def decode_token(token):
     return jwt.decode(

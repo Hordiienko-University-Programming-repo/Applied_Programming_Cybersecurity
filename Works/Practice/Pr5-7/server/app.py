@@ -11,10 +11,14 @@ from server.accounts import get_user, init_db
 from server.security import authenticate, create_token, decode_token, JWT_TTL
 from server.ratelimit import RateLimiter
 from server.http_app import EchoIn
+from server.mfa import (
+    init_mfa, mfa_enabled, verify_login_otp
+)
 
 app = FastAPI(title="Secure Net App")
 
 init_db()
+init_mfa()
 limiter = RateLimiter()
 
 
@@ -24,10 +28,8 @@ class LoginIn(BaseModel):
         max_length=32,
         pattern=r"^[a-zA-Z0-9_.-]+$"
     )
-
     password: SecretStr
-
-
+    otp: SecretStr | None = None
 @app.middleware("http")
 async def require_https(request: Request, call_next):
     if request.url.scheme != "https":
@@ -80,12 +82,20 @@ def login(request: Request, data: LoginIn):
             detail="Invalid credentials"
         )
 
+    code = data.otp.get_secret_value() if data.otp else None
+    accepted, mfa = verify_login_otp(username, code)
+
+    if not accepted:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid credentials or OTP"
+        )
+
     return {
-        "access_token": create_token(user["username"]),
+        "access_token": create_token(user["username"], mfa=mfa),
         "token_type": "bearer",
         "expires_in": JWT_TTL
     }
-
 
 def require_user(request: Request):
     auth = request.headers.get("Authorization", "")
@@ -108,6 +118,11 @@ def require_user(request: Request):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     request.state.username = user['username']
+    if mfa_enabled(user["username"]) and payload.get("mfa") is not True:
+        raise HTTPException(
+            status_code=401,
+            detail="MFA required"
+        )
     return user
 
 

@@ -39,6 +39,7 @@ def main():
     parser.add_argument("--ca", required=True)
     parser.add_argument("--user")
     parser.add_argument("--msg", default="Hello SecureNetApp")
+    parser.add_argument("--mfa", action="store_true")
 
     args = parser.parse_args()
 
@@ -61,16 +62,17 @@ def main():
         if args.user:
             password = getpass("Password: ")
 
-            status, result = request(
-                conn,
-                "POST",
-                "/auth/login",
-                {
-                    "username": args.user,
-                    "password": password
-                }
-            )
+            credentials = {
+                "username": args.user,
+                "password": password
+            }
 
+            if args.mfa:
+                credentials["otp"] = getpass("OTP: ")
+
+            status, result = request(
+                conn, "POST", "/auth/login", credentials
+            )
             print("Login:", status)
 
             if status != 200:
