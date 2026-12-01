@@ -93,7 +93,8 @@ def login(request: Request, data: LoginIn):
 
     return {
         "access_token": create_token(user["username"], mfa=mfa),
-        "token_type": "bearer",
+        # OAuth token type, not a password.
+        "token_type": "bearer",  # nosec B105
         "expires_in": JWT_TTL
     }
 
