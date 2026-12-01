@@ -1,4 +1,5 @@
 import jwt
+from server.audit import audit_request
 
 from fastapi import FastAPI, Request, Depends, HTTPException
 from fastapi.exceptions import RequestValidationError
@@ -59,6 +60,7 @@ def echo(data: EchoIn):
 @app.post("/auth/login")
 def login(request: Request, data: LoginIn):
     username = data.username.lower()
+    request.state.username = username
     ip = request.client.host if request.client else "unknown"
 
     if not limiter.allow_login(ip, username):
@@ -105,6 +107,7 @@ def require_user(request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
 
+    request.state.username = user['username']
     return user
 
 
@@ -137,3 +140,6 @@ def admin_status(user=Depends(require_admin)):
         "status": "ok",
         "role": user["role"]
     }
+
+
+app.middleware("http")(audit_request)
