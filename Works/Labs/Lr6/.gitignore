@@ -1,0 +1,7 @@
+certs/
+logs/
+private/
+users.json
+.venv/
+__pycache__/
+*.pyc
