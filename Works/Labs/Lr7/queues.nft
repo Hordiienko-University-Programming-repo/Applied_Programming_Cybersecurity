@@ -1,0 +1,11 @@
+table ip lr7 {
+    chain inbound {
+        type filter hook input priority filter; policy accept;
+        counter queue num 70
+    }
+
+    chain outbound {
+        type filter hook output priority filter; policy accept;
+        counter queue num 71
+    }
+}
