@@ -1,0 +1,1 @@
+alert tcp any any -> any any (msg:"PR810 Possible SYN flood"; flow:stateless; tcp.flags:S,CE; priority:1; sid:1000812; rev:1;)

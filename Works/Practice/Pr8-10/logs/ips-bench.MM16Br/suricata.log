@@ -1,0 +1,22 @@
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: cpu: CPUs/cores online: 2
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: exception-policy: master exception-policy set to: auto
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: nfq: NFQ running in standard ACCEPT/DROP mode
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: suricata: Preparing unexpected signal handling
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: logopenfile: fast output device (regular) initialized: fast.log
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: logopenfile: stats output device (regular) initialized: stats.log
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: detect: 1 rule files processed. 2 rules successfully loaded, 0 rules failed, 0 rules skipped
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: detect: 2 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 1 inspect application layer, 0 are decoder event only
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Notice: mpm-hs: Rule group caching - loaded: 1 newly cached: 0 total cacheable: 1
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[8350 - RX-NFQ#810] 2026-12-05 20:39:31 Info: nfq: binding this thread 0 to queue '810'
+[8350 - RX-NFQ#810] 2026-12-05 20:39:31 Info: nfq: setting queue length to 4096
+[8350 - RX-NFQ#810] 2026-12-05 20:39:31 Info: nfq: setting nfnl bufsize to 6144000
+[8348 - Suricata-Main] 2026-12-05 20:39:31 Notice: threads: Threads created -> RX: 1 W: 2 TX: 1 FM: 1 FR: 1   Engine started.
+[8348 - Suricata-Main] 2026-12-05 20:39:59 Notice: suricata: Signal Received.  Stopping engine.
+[8348 - Suricata-Main] 2026-12-05 20:39:59 Info: suricata: time elapsed 28.086s
+[8350 - RX-NFQ#810] 2026-12-05 20:40:00 Notice: nfq: (RX-NFQ#810) Treated: Pkts 211, Bytes 16993, Errors 0
+[8350 - RX-NFQ#810] 2026-12-05 20:40:00 Notice: nfq: (RX-NFQ#810) Verdict: Accepted 211, Dropped 0, Replaced 0
+[8348 - Suricata-Main] 2026-12-05 20:40:00 Info: counters: Alerts: 0

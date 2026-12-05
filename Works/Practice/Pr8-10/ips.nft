@@ -1,0 +1,10 @@
+destroy table ip pr810_ips
+
+table ip pr810_ips {
+    chain forward {
+        type filter hook forward priority filter; policy accept;
+
+        iifname "mon0" oifname "mon1" ip saddr 192.0.2.2 ip daddr 198.51.100.2 tcp dport 8080 counter queue flags bypass to 810
+        iifname "mon1" oifname "mon0" ip saddr 198.51.100.2 ip daddr 192.0.2.2 tcp sport 8080 counter queue flags bypass to 810
+    }
+}

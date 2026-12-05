@@ -1,0 +1,21 @@
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in USER mode
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: cpu: CPUs/cores online: 2
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: suricata: Setting engine mode to IDS mode by default
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: exception-policy: master exception-policy set to: auto
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: suricata: Preparing unexpected signal handling
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: logopenfile: fast output device (regular) initialized: fast.log
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: logopenfile: stats output device (regular) initialized: stats.log
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: detect: 1 rule files processed. 2 rules successfully loaded, 0 rules failed, 0 rules skipped
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: detect: 2 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 1 inspect application layer, 0 are decoder event only
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Notice: mpm-hs: Rule group caching - loaded: 1 newly cached: 0 total cacheable: 1
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[5792 - RX#01] 2026-12-05 19:42:49 Info: pcap: Starting file run for /home/vlad/Desktop/Applied_Programming_Cybersecurity/Works/Practice/Pr8-10/captures/syn-flood.pcap
+[5792 - RX#01] 2026-12-05 19:42:49 Info: checksum: No packets with invalid checksum, assuming checksum offloading is NOT used
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Notice: threads: Threads created -> RX: 1 W: 2 FM: 1 FR: 1   Engine started.
+[5792 - RX#01] 2026-12-05 19:42:49 Info: pcap: pcap file /home/vlad/Desktop/Applied_Programming_Cybersecurity/Works/Practice/Pr8-10/captures/syn-flood.pcap end of file reached (pcap err code 0)
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Notice: suricata: Signal Received.  Stopping engine.
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: suricata: time elapsed 0.112s
+[5792 - RX#01] 2026-12-05 19:42:49 Notice: pcap: read 1 file, 26316 packets, 1578960 bytes
+[5790 - Suricata-Main] 2026-12-05 19:42:49 Info: counters: Alerts: 1

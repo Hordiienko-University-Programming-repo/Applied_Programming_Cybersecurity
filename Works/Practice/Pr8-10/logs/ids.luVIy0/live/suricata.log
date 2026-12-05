@@ -1,0 +1,20 @@
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: cpu: CPUs/cores online: 2
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: suricata: Setting engine mode to IDS mode by default
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: exception-policy: master exception-policy set to: auto
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: suricata: Preparing unexpected signal handling
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: logopenfile: fast output device (regular) initialized: fast.log
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: logopenfile: stats output device (regular) initialized: stats.log
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: detect: 1 rule files processed. 2 rules successfully loaded, 0 rules failed, 0 rules skipped
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: detect: 2 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 1 inspect application layer, 0 are decoder event only
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Notice: mpm-hs: Rule group caching - loaded: 1 newly cached: 0 total cacheable: 1
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Info: runmodes: mon0: creating 2 threads
+[5841 - W#01-mon0] 2026-12-05 19:43:51 Info: ioctl: mon0: MTU 1500
+[5838 - Suricata-Main] 2026-12-05 19:43:51 Notice: threads: Threads created -> W: 2 FM: 1 FR: 1   Engine started.
+[5838 - Suricata-Main] 2026-12-05 19:53:03 Notice: suricata: Signal Received.  Stopping engine.
+[5838 - Suricata-Main] 2026-12-05 19:53:04 Info: suricata: time elapsed 552.723s
+[5838 - Suricata-Main] 2026-12-05 19:53:05 Info: counters: Alerts: 2
+[5838 - Suricata-Main] 2026-12-05 19:53:05 Notice: device: mon0: packets: 42, drops: 0 (0.00%), invalid chksum: 0

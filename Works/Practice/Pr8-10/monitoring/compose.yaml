@@ -1,0 +1,21 @@
+name: pr810-monitoring
+services:
+  loki:
+    image: grafana/loki:3.7.0
+    command: -config.file=/etc/loki/pr810.yaml
+    ports:
+      - "127.0.0.1:3310:3100"
+    volumes:
+      - ./loki.yaml:/etc/loki/pr810.yaml:ro
+      - loki-data:/loki
+  grafana:
+    image: grafana/grafana:12.4.3-ubuntu
+    ports:
+      - "127.0.0.1:3300:3000"
+    volumes:
+      - ./datasources:/etc/grafana/provisioning/datasources:ro
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  loki-data:
+  grafana-data:

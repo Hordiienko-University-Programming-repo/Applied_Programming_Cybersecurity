@@ -1,0 +1,2 @@
+alert http 192.0.2.2 any -> 198.51.100.2 8080 (msg:"PR810 HTTP control request"; flow:established,to_server; http.uri; content:"/pr810-check"; bsize:12; priority:3; sid:1000811; rev:1;)
+alert tcp any any -> any any (msg:"PR810 Possible SYN flood"; flow:stateless; tcp.flags:S,CE; threshold:type both, track by_dst, count 500, seconds 10; priority:1; sid:1000812; rev:1;)

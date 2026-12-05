@@ -1,0 +1,36 @@
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: cpu: CPUs/cores online: 2
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: suricata: Running suricata under test mode
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: suricata: Setting engine mode to IDS mode by default
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: exception-policy: master exception-policy set to: auto
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: suricata: Preparing unexpected signal handling
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: logopenfile: fast output device (regular) initialized: fast.log
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: logopenfile: stats output device (regular) initialized: stats.log
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: detect: 1 rule files processed. 2 rules successfully loaded, 0 rules failed, 0 rules skipped
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Info: detect: 2 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 1 inspect application layer, 0 are decoder event only
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 1 total cacheable: 1
+[6060 - Suricata-Main] 2026-12-05 19:53:21 Notice: suricata: Configuration provided was successfully loaded. Exiting.
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: cpu: CPUs/cores online: 2
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: exception-policy: master exception-policy set to: auto
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: nfq: NFQ running in standard ACCEPT/DROP mode
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: suricata: Preparing unexpected signal handling
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: logopenfile: fast output device (regular) initialized: fast.log
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: logopenfile: stats output device (regular) initialized: stats.log
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: detect: 1 rule files processed. 2 rules successfully loaded, 0 rules failed, 0 rules skipped
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: detect: 2 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 1 inspect application layer, 0 are decoder event only
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Notice: mpm-hs: Rule group caching - loaded: 1 newly cached: 0 total cacheable: 1
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[6066 - RX-NFQ#810] 2026-12-05 19:53:22 Info: nfq: binding this thread 0 to queue '810'
+[6066 - RX-NFQ#810] 2026-12-05 19:53:22 Info: nfq: setting queue length to 4096
+[6066 - RX-NFQ#810] 2026-12-05 19:53:22 Info: nfq: setting nfnl bufsize to 6144000
+[6064 - Suricata-Main] 2026-12-05 19:53:22 Notice: threads: Threads created -> RX: 1 W: 2 TX: 1 FM: 1 FR: 1   Engine started.
+[6064 - Suricata-Main] 2026-12-05 20:01:52 Notice: suricata: Signal Received.  Stopping engine.
+[6064 - Suricata-Main] 2026-12-05 20:01:53 Info: suricata: time elapsed 511.315s
+[6066 - RX-NFQ#810] 2026-12-05 20:01:54 Notice: nfq: (RX-NFQ#810) Treated: Pkts 46, Bytes 4858, Errors 0
+[6066 - RX-NFQ#810] 2026-12-05 20:01:54 Notice: nfq: (RX-NFQ#810) Verdict: Accepted 26, Dropped 20, Replaced 0
+[6064 - Suricata-Main] 2026-12-05 20:01:54 Info: counters: Alerts: 2
