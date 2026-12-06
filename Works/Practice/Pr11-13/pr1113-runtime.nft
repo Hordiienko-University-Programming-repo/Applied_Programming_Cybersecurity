@@ -1,0 +1,9 @@
+table inet pr1113 {
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		iifname "br-a" oifname "r-data" ip saddr 10.77.11.10 ip daddr 10.77.12.30 tcp dport 8081 ct state new limit rate 5/minute burst 5 packets log group 1113
+		ct state established,related accept
+		iifname "br-a" oifname "r-data" ip saddr 10.77.11.20 ip daddr 10.77.12.30 tcp dport 8081 counter packets 8 bytes 480 accept
+		iifname "br-a" oifname "r-data" ip saddr 10.77.11.10 ip daddr 10.77.12.30 tcp dport 8081 counter packets 7 bytes 420 reject with tcp reset
+	}
+}

@@ -1,0 +1,11 @@
+destroy table inet pr1113
+
+table inet pr1113 {
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+
+        ct state established,related accept
+        iifname "br-a" oifname "r-data" ip saddr 10.77.11.20 ip daddr 10.77.12.30 tcp dport 8081 counter accept
+        iifname "br-a" oifname "r-data" ip saddr 10.77.11.10 ip daddr 10.77.12.30 tcp dport 8081 counter reject with tcp reset
+    }
+}
