@@ -1,0 +1,36 @@
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.14.4
+Run started:2026-12-08 15:18:04.420057+00:00
+
+Test results:
+>> Issue: [B103:set_bad_file_permissions] Chmod setting a permissive mask 0o660 on file (filename).
+   Severity: Medium   Confidence: High
+   CWE: CWE-732 (https://cwe.mitre.org/data/definitions/732.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b103_set_bad_file_permissions.html
+   Location: ./before/save_settings.py:11:4
+10	
+11	    os.chmod(filename, 0o660)
+12	    print(f"Створено {filename}")
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 11
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 0
+		Medium: 1
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 1
+Files skipped (0):

@@ -1,0 +1,16 @@
+ --- modulename: save_settings, funcname: <module>
+save_settings.py(1):  import os
+save_settings.py(4):  def main():
+save_settings.py(15):  if __name__ == "__main__":
+save_settings.py(16):      main()
+ --- modulename: save_settings, funcname: main
+save_settings.py(5):      filename = "settings.ini"
+save_settings.py(6):      flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+save_settings.py(7):      descriptor = os.open(filename, flags, 0o600)
+save_settings.py(8):      with os.fdopen(descriptor, "w", encoding="utf-8") as settings:
+save_settings.py(9):          settings.write("[report]\nformat = text\n")
+save_settings.py(8):      with os.fdopen(descriptor, "w", encoding="utf-8") as settings:
+save_settings.py(11):      os.chmod(filename, 0o660)
+save_settings.py(12):      print(f"Створено {filename}")
+Створено settings.ini
+660 -rw-rw---- settings.ini
